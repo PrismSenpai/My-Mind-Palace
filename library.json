@@ -1,5 +1,5 @@
 {
- "updated": 1798619998305,
+ "updated": 1798620069338,
  "items": [
   {
    "id": "mala11759",
@@ -6256,9 +6256,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://myanimelist.net/images/manga/1/260660.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm91037",
