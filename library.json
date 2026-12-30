@@ -1,5 +1,5 @@
 {
- "updated": 1798621291439,
+ "updated": 1798621394234,
  "items": [
   {
    "id": "mala11759",
@@ -13740,10 +13740,18 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://sg.sennheiser-hearing.com/cdn/shop/files/15519595823485_-_full_banner_slider_-_images_2ce3274f-339e-487b-9105-b9c47fffaa4a.jpg?v=1767863796",
    "fav": false,
    "body": [],
-   "design": "Open-back"
+   "design": "Open-back",
+   "own": true,
+   "fit": {
+    "z": 1.6732,
+    "x": 2.09,
+    "y": -4.38,
+    "r": 0,
+    "ar": 2.0513
+   }
   },
   {
    "id": "hpbeyerdynamicdt150",
