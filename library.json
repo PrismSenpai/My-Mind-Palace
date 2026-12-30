@@ -1,5 +1,5 @@
 {
- "updated": 1798620943182,
+ "updated": 1798620964085,
  "items": [
   {
    "id": "mala11759",
@@ -6808,9 +6808,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://m.media-amazon.com/images/I/81ikhVvDAeL.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm8947",
