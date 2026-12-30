@@ -1,5 +1,5 @@
 {
- "updated": 1798620632859,
+ "updated": 1798620654396,
  "items": [
   {
    "id": "mala11759",
@@ -6389,9 +6389,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://static.wikia.nocookie.net/herokiller/images/b/bd/Hero_Killer_Anime_Teaser.jpg/revision/latest?cb=20260626231024",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm26",
