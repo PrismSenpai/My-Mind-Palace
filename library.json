@@ -1,5 +1,5 @@
 {
- "updated": 1798618720506,
+ "updated": 1798618806293,
  "items": [
   {
    "id": "mala11759",
@@ -7271,9 +7271,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://f4.bcbits.com/img/a1244849278_10.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "aoty5",
