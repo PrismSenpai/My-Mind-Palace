@@ -1,5 +1,5 @@
 {
- "updated": 1798618671324,
+ "updated": 1798618720506,
  "items": [
   {
    "id": "mala11759",
@@ -7304,9 +7304,17 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "https://cdn2.albumoftheyear.org/375x0/album/515792-neon-white-ost-2-the-burn-that-cures.jpg",
+   "cover": "https://www.iam8bit.com/cdn/shop/files/NeonWhitePart2_Vinyl_Whitebox_00022.jpg?v=1729639545&width=768",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true,
+   "fit": {
+    "z": 1.305,
+    "x": 0,
+    "y": 0,
+    "r": 0,
+    "ar": 1
+   }
   },
   {
    "id": "aoty7",
