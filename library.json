@@ -1,5 +1,5 @@
 {
- "updated": 1798620463725,
+ "updated": 1798620491313,
  "items": [
   {
    "id": "mala11759",
@@ -6275,9 +6275,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/06/Fire_Force%2C_Volume_1.jpg/250px-Fire_Force%2C_Volume_1.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm98270",
