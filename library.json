@@ -1,5 +1,5 @@
 {
- "updated": 1798619917697,
+ "updated": 1798619940415,
  "items": [
   {
    "id": "mala11759",
@@ -6093,9 +6093,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/1/16/Centuria_%28manga%29_volume_1.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm116778",
