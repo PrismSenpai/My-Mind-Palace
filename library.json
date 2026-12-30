@@ -1,5 +1,5 @@
 {
- "updated": 1798620858911,
+ "updated": 1798620887217,
  "items": [
   {
    "id": "mala11759",
@@ -7211,9 +7211,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://images.yenpress.com/imgs/9798855425819.jpg?w=408&h=612&type=books&s=dd2cf21607ca1e1db0c2627f54f5cf83",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm151604",
