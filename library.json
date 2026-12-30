@@ -1,5 +1,5 @@
 {
- "updated": 1798620320240,
+ "updated": 1798620359512,
  "items": [
   {
    "id": "mala11759",
@@ -6142,9 +6142,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/d/d3/D.Gray-man_1.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm135496",
