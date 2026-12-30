@@ -1,5 +1,5 @@
 {
- "updated": 1798620210517,
+ "updated": 1798620234047,
  "items": [
   {
    "id": "mala11759",
@@ -6418,9 +6418,17 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_IqJhUh3fN7ZrwPVo6Vf2CMetuejSC5xKA1uitwa9Cnoxp82Notp-H_QC&s=10",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true,
+   "fit": {
+    "z": 1,
+    "x": 0,
+    "y": 0,
+    "r": 0,
+    "ar": 0.7418
+   }
   },
   {
    "id": "malm147392",
