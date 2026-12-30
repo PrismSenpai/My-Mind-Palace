@@ -1,5 +1,5 @@
 {
- "updated": 1798620746843,
+ "updated": 1798620772046,
  "items": [
   {
    "id": "mala11759",
@@ -7079,9 +7079,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1666581506i/61398895.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm33327",
