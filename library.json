@@ -1,5 +1,5 @@
 {
- "updated": 1798620282900,
+ "updated": 1798620320240,
  "items": [
   {
    "id": "mala11759",
@@ -6715,9 +6715,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/e/e1/Mieruko-chan_volume_1_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm60783",
