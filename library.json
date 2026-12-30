@@ -1,5 +1,5 @@
 {
- "updated": 1798620910568,
+ "updated": 1798620943182,
  "items": [
   {
    "id": "mala11759",
@@ -6661,9 +6661,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/a/a3/Ichi_the_Witch_volume_1.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm14790",
