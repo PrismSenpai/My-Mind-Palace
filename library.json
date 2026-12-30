@@ -1,5 +1,5 @@
 {
- "updated": 1798620543263,
+ "updated": 1798620613740,
  "items": [
   {
    "id": "mala11759",
@@ -6561,9 +6561,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://cdn2.penguin.com.au/covers/original/9798888773369.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm37683",
