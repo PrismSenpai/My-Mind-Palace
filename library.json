@@ -1,5 +1,5 @@
 {
- "updated": 1798619537825,
+ "updated": 1798619562550,
  "items": [
   {
    "id": "mala11759",
@@ -5480,9 +5480,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/1/1f/Cho_Den-O_%26_Decade.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "lbnC20",
