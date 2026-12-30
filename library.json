@@ -1,5 +1,5 @@
 {
- "updated": 1798619840535,
+ "updated": 1798619883019,
  "items": [
   {
    "id": "mala11759",
@@ -5953,7 +5953,7 @@
    "id": "malm147337",
    "cat": "books",
    "title": "66,666 Years: Advent of the Dark Mage",
-   "by": "",
+   "by": "화봉",
    "year": "",
    "genre": "",
    "format": "",
@@ -5961,9 +5961,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1632776849i/59087082.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm150210",
