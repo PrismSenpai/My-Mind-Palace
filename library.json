@@ -1,5 +1,5 @@
 {
- "updated": 1798620704634,
+ "updated": 1798620746843,
  "items": [
   {
    "id": "mala11759",
@@ -6623,13 +6623,14 @@
    "year": "",
    "genre": "Action, Sci-Fi",
    "format": "",
-   "status": "done",
+   "status": "now",
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWHouNyr3Hb4ujoFJ3EddVYL3qGQSPlYS4u24RSialkgyPFuvKxqFYnD1O&s=10",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm138673",
