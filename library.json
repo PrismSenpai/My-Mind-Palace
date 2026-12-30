@@ -1,5 +1,5 @@
 {
- "updated": 1798618571308,
+ "updated": 1798618595076,
  "items": [
   {
    "id": "mala11759",
@@ -13959,9 +13959,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://static.wikia.nocookie.net/kamenrider/images/3/35/Den-O_Final_Trilogy_Special_Edition.jpg/revision/latest/scale-to-width-down/354?cb=20151025231321",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   }
  ],
  "v": 2
