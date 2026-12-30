@@ -1,5 +1,5 @@
 {
- "updated": 1798620359512,
+ "updated": 1798620395357,
  "items": [
   {
    "id": "mala11759",
@@ -6460,9 +6460,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/0/09/Jagaaan_manga_vol._1.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm113138",
