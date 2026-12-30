@@ -1,5 +1,5 @@
 {
- "updated": 1798621394234,
+ "updated": 1798621436868,
  "items": [
   {
    "id": "mala11759",
@@ -13764,10 +13764,19 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://cdn11.bigcommerce.com/s-q8jsr/images/stencil/1280x1280/products/2748/21889/DT_150-1__66660.1675234751.jpg?c=2",
    "fav": false,
    "body": [],
-   "design": "Closed-back"
+   "design": "Closed-back",
+   "own": true,
+   "fit": {
+    "z": 1,
+    "x": 0,
+    "y": 0,
+    "r": 0,
+    "ar": 1,
+    "bg": "#ffffff"
+   }
   },
   {
    "id": "hpgradosr80x",
