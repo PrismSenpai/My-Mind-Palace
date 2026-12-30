@@ -1,5 +1,5 @@
 {
- "updated": 1798619705578,
+ "updated": 1798619799148,
  "items": [
   {
    "id": "mala11759",
@@ -5969,7 +5969,7 @@
    "id": "malm150210",
    "cat": "books",
    "title": "After Ten Millennia in Hell",
-   "by": "",
+   "by": "butterfly_valley_(나비계곡) / maeng_jukyung_(맹주경)",
    "year": "",
    "genre": "",
    "format": "",
@@ -5977,9 +5977,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzrqqmt4W6Zhplmd5jeIMd27VuPO7WVNlFoF1VaDCNa98g_v063zvBuro&s=10",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm62887",
