@@ -179,6 +179,7 @@ figure{margin:28px 0}figure img{width:100%;border-radius:var(--radius);margin-in
 form{max-width:860px}fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:24px 0 28px}legend{font-size:19px;padding:0 12px 0 0}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
 .fields .full{grid-column:1/-1}.f label,.f>span{display:block;font-size:14px;margin-bottom:4px}
+summary{cursor:pointer;min-height:44px;padding:8px 0}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;min-height:20px;height:20px}
 /* Adding something: find it, then only your own part is left */
 #quick{margin-bottom:12px}#quick .linkrow{margin-top:0}#q-find,#quick .linkrow button{min-height:52px}#q-msg{margin:10px 0 0}#q-msg:empty{display:none}
@@ -303,7 +304,7 @@ const rank = (l,q,y) => l.map((h,i)=>({h,s:near(h.title,q)*10+(y&&String(h.year)
 const KIND = {
   movies:{hint:['film'],yes:/\b(film|movie)\b/i,no:/\b(film|movie) (series|score|festival|director|producer|actor|actress|studio|company|character|award)|franchise|soundtrack|\bactor|\bactress/i},
   shows:{hint:['television series'],yes:/\b(series|miniseries|anime|sitcom|show|programme|program|drama)\b/i,no:/\b(novel|book|film|episode|season|character|video game|manga)\b/i},
-  books:{hint:['novel','manga'],yes:/\b(novels?|novella|manga|books?|memoir|comics?|short stor(y|ies)|poems?|poetry|play|essays?|(auto)?biography|non-?fiction)\b/i,no:/\b(film|television|album|song|video game|magazine|publisher|company|character|franchise)\b/i}
+  books:{hint:['novel','manga'],yes:/\b(novels?|novella|manga|manhwa|manhua|webtoons?|books?|memoir|comics?|short stor(y|ies)|poems?|poetry|play|essays?|(auto)?biography|non-?fiction)\b/i,no:/\b(film|television|album|song|video game|magazine|publisher|company|character|franchise)\b/i}
 };
 const wiki = async (cat,q,signal) => {
   const k=KIND[cat], got=await Promise.all(k.hint.map(h=>wikiApi('en.wikipedia.org',{action:'query',generator:'search',gsrsearch:`${q} ${h}`,gsrlimit:'15',prop:'pageimages|pageprops|description',piprop:'thumbnail',pithumbsize:'500',pilimit:'15',pilicense:'any',ppprop:'wikibase_item'},signal)));
@@ -435,6 +436,32 @@ const imdb = async (tt,cat,signal) => {
   const e=await byImdb(tt,signal); if(!e) return null; const page=e.sitelinks?.enwiki?.title, cover=await poster(page,signal);
   return {title:name(e),cover,...await facts(e,cat==='shows'?'shows':'movies',false,signal),src:page?{n:'Wikipedia',u:'https://en.wikipedia.org/wiki/'+encodeURIComponent(page.replace(/ /g,'_'))}:undefined};
 };
+/* Only a cover, for an entry that is already filled in. It is strict, because nobody looks at the result before it is used:
+   the title has to be the same, and the year or the maker has to agree. Gives the possible pictures, best first. */
+const names = t => {const s=String(t||''),m=s.match(/^(.*?)\s*\[([^\]]+)\]\s*(.*)$/);return [...new Set([s,m&&m[1],m&&m[2]])].filter(x=>x&&plain(x))};   // "原題 [Romanised]" is known by either name
+const covers = async (i,signal) => {
+  const norm=t=>plain(String(t||'').replace(/×/g,'x')), title=norm(i.title), year=+i.year||0, near1=y=>!year||(+y&&Math.abs(+y-year)<=1);
+  const who=norm(i.by).split(' ').filter(w=>w.length>2), byIn=t=>{const w=norm(t).split(' ');return who.some(x=>w.includes(x))};
+  if(i.cat==='movies') return (await wiki('movies',`${i.title} ${i.year||''}`,signal)).filter(h=>norm(h.title)===title&&near1(h.year)).map(h=>h.cover).filter(Boolean);
+  if(i.cat==='shows'){
+    const l=await tvmaze(i.title,signal).catch(e=>{if(signal?.aborted)throw e;return []}), ok=h=>norm(h.title)===title&&near1(h.year);
+    return [...l.filter(ok),...(await wiki('shows',i.title,signal)).filter(ok)].map(h=>h.cover).filter(Boolean);
+  }
+  if(i.cat==='books'){
+    const [w,o]=await Promise.allSettled([wiki('books',i.title,signal),openLibrary(`${i.title} ${i.by||''}`,signal)]); if(w.status==='rejected'&&o.status==='rejected')throw w.reason;
+    const long=title.split(' ').length>2, vol=t=>{const r=norm(t);if(r===title)return 1;const m=r.startsWith(title+' ')&&r.slice(title.length+1).match(/^(?:vol(?:ume)? |book )?0*(\d{1,3})\b/);return m?+m[1]:0};
+    const wk=(w.value||[]).filter(h=>{const t=norm(h.title);return who.length?byIn(h.sub)&&(t===title||t.startsWith(title+' ')||title.startsWith(t+' ')):t===title&&(long||/manga|manhwa|manhua|webtoon|comic/i.test(h.sub))});
+    const ol=(o.value||[]).filter(h=>h.cover&&vol(h.title)&&(who.length?byIn(h.by):long)).sort((a,b)=>vol(a.title)-vol(b.title));
+    return [...wk,...ol].map(h=>h.cover).filter(Boolean);
+  }
+  if(i.cat==='music'){
+    const q=v=>'('+v.map(x=>'"'+x.replace(/["\\]/g,' ')+'"').join(' OR ')+')', T=names(i.title), A=names(i.by);
+    const l=(await get('https://musicbrainz.org/ws/2/release-group?'+new URLSearchParams({query:`releasegroup:${q(T)}${A.length?` AND artist:${q(A)}`:''}`,fmt:'json',limit:'10'}),signal))['release-groups']||[];
+    const t=T.map(norm), a=A.map(norm), credit=g=>(g['artist-credit']||[]).flatMap(c=>[c.name,c.artist?.name,c.artist?.['sort-name']]).map(norm).filter(Boolean);
+    return l.filter(g=>t.includes(norm(g.title))&&(!a.length||credit(g).some(c=>a.some(x=>x===c||x.includes(c)||c.includes(x))))).sort((x,y)=>near1((y['first-release-date']||'').slice(0,4))-near1((x['first-release-date']||'').slice(0,4))).slice(0,3).map(g=>`https://coverartarchive.org/release-group/${g.id}/front-500`);
+  }
+  return [];
+};
 /* Preview only */
 const ask = async (sample,cat,q,formats,signal) => {
   const by={movies:'director',shows:'creator, or for anime the animation studio',books:'author, or for manga the mangaka',music:'artist',headphones:'brand'}[cat], what={movies:'film',shows:'TV show or anime',books:'book or manga',music:'single, EP or album',headphones:'pair of headphones or earphones'}[cat];
@@ -453,7 +480,7 @@ Leave a value empty if you are not sure of it. Reply [] if nothing matches. Neve
   const s=v=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,200):'';
   return (Array.isArray(l)?l:[]).slice(0,4).map(x=>({title:s(x?.title),by:s(x?.by),year:(s(x?.year).match(/\d{4}/)||[''])[0],genre:s(x?.genre),format:formats?.find(f=>plain(f)===plain(s(x?.type)))||'',design:s(x?.design)})).filter(x=>x.title).map(x=>({...x,sub:[x.by,x.year,x.format].filter(Boolean).join(' · ')}));
 };
-return {find,fill,imdb,ask,isLink,fromLink,fromText,phones,same:(a,b)=>plain(a)===plain(b)};
+return {find,fill,covers,imdb,ask,isLink,fromLink,fromText,phones,same:(a,b)=>plain(a)===plain(b)};
 })();
 
 </script>
@@ -653,6 +680,37 @@ const readBackup = t => {
   const ok=i=>i&&typeof i.id==='string'&&i.id&&typeof i.title==='string'&&CATS[i.cat], items=all.filter(ok); if(all.length&&!items.length)throw 0;
   return {made:+b.made||(b.library.updated>1e12?b.library.updated:0),skipped:all.length-items.length,library:tidy({...b.library,items}),drafts:Object.fromEntries(Object.entries(b.drafts||{}).filter(([k,d])=>ok(d)&&/^(new|edit)-[\w-]+$/.test(k))),photos:Object.fromEntries(Object.entries(b.photos||{}).filter(([k,v])=>/^images\/[\w.-]+$/.test(k)&&isPhoto(v)))};
 };
+/* ---------- Missing covers ----------
+   Checks which covers are absent or no longer load, then looks each one up. Nothing else in an entry changes, and pictures the owner chose are left alone. */
+let hunt = null;                             // {stage, k, n, got, left, stop} while it runs, and its result afterwards
+const COVERED = ['movies','shows','books','music'];
+const loads = (u,ms=15000) => new Promise(ok=>{const i=new Image(),t=setTimeout(()=>ok(null),ms);i.referrerPolicy='no-referrer';i.onload=()=>{clearTimeout(t);ok(i.naturalWidth>1)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=u});   // true, false, or null when it only took too long
+const huntSays = () => {const h=hunt;if(!h)return '';
+  if(h.on)return h.stop?'Stopping…':h.stage===1?`Checking the covers you have: ${h.k} of ${h.n}`:h.stage===2?`Looking for covers: ${h.k} of ${h.n}, ${h.got} found so far`:'Saving…';
+  return `${h.error?h.error+' ':h.stop?'Stopped. ':''}${h.got?`Added ${many(h.got,'cover')}.`:h.n||h.error||h.stop?'No new covers found.':'Every cover is there already.'}${h.down?` ${many(h.down,'entry')} couldn't be checked because a database didn't answer. Try again later.`:''}`};
+const huntBox = () => preview||!lib.items.some(i=>COVERED.includes(i.cat))?'':`<h2>Covers</h2><p>Looks up covers for movies, shows, books and music that have none, or whose cover no longer loads. Covers you chose yourself stay as they are.</p>
+  <p class="row">${hunt?.on?'<button type="button" data-act="unhunt">Stop</button>':'<button type="button" data-act="hunt">Find missing covers</button>'}<span class="soft" id="hunt" role="status">${esc(huntSays())}</span></p>${!hunt?.on&&hunt?.left?.length?`<details><summary>${many(hunt.left.length,'entry')} still without a cover</summary><p>${hunt.left.map(find).filter(Boolean).map(i=>`<a href="#edit-${esc(i.id)}">${esc(i.title)}</a>`).join('<br>')}</p></details>`:''}`;
+const huntTell = () => {const x=$('#hunt');if(x)x.textContent=huntSays()};
+const findCovers = async () => {
+  const h=hunt={on:true,stage:1,k:0,n:0,got:0,left:[],down:0,stop:false}, found=new Map(), nap=t=>new Promise(r=>setTimeout(r,t)), redraw=()=>{if(route()==='manage'&&!foundFile)render()}; redraw();
+  const save=async()=>{const now=new Map(found);if(!now.size)return;
+    await commit(l=>{for(const i of l.items){const f=now.get(i.id);if(f&&(i.cover||'')===f.was){i.cover=f.u;delete i.fit;delete i.own}}return l}); h.got+=now.size; for(const k of now.keys())found.delete(k)};
+  try{
+    const mine=lib.items.filter(i=>COVERED.includes(i.cat)&&i.title), bad=mine.filter(i=>!i.cover), test=mine.filter(i=>/^https?:/i.test(i.cover||'')&&!i.own); h.n=test.length;
+    await Promise.all(Array.from({length:8},async()=>{for(let i;!h.stop&&(i=test.pop());){if(await loads(i.cover)===false)bad.push(i);h.k++;huntTell()}}));
+    if(!navigator.onLine) throw Error("You're offline, so nothing was changed.");
+    h.stage=2;h.k=0;h.n=bad.length;huntTell();
+    const one=async i=>{let u='',down=false;
+      for(let go=0;go<2;go++)try{down=false;for(const c of await Lookup.covers(i,AbortSignal.timeout(20000)))if(c!==i.cover&&await loads(c)){u=c;break}break}catch{down=true;if(!go)await nap(1500)}
+      if(u){found.set(i.id,{u,was:i.cover||''})}else{h.left.push(i.id);if(down)h.down++}};
+    const run=async(list,gap)=>{for(const i of list){if(h.stop)return;const t=Date.now();await one(i);h.k++;h.got=found.size;huntTell();const w=gap-(Date.now()-t);if(w>0)await nap(w)}};
+    // MusicBrainz allows one question a second, so music has its own slow queue. The others go two at a time
+    const rest=bad.filter(i=>i.cat!=='music'), half=Math.ceil(rest.length/2);
+    await Promise.all([run(bad.filter(i=>i.cat==='music'),1200),run(rest.slice(0,half),400),run(rest.slice(half),400)]);
+  }catch(x){h.error=x?.message||"That didn't work."}
+  h.stage=3;huntTell(); h.got=0; try{await save()}catch(x){h.error=x?.message||"The covers couldn't be saved.";h.got=0}
+  h.on=false; redraw(); if(route()!=='manage')toast(huntSays());
+};
 /* The same thing entered twice counts as one, even if it was added separately */
 const keyOf = i => {const w=t=>plain(t).replace(/[^\p{L}\p{N}]+/gu,'');return [i.cat,w(i.title),i.cat==='diary'?i.date:w(i.by)+'|'+(i.year||'')].join('|')};
 const compare = b => {
@@ -780,6 +838,7 @@ const manage = () => {
   <h2>Restore</h2><p>If something happens, upload a backup and everything in it comes back. You'll see what's in it first, and nothing changes until you say so.</p>
   <p><label class="btn filebtn">Upload a backup<input id="restore" type="file" accept=".html,.htm,.json,text/html,application/json"></label></p><div id="found" role="status">${foundCard()}</div>
   ${was?`<h2>Undo</h2><p>You last changed everything at once ${clock(was.at)}. What was here before then, ${many(was.n,'entry')}, is still kept in this browser.</p><p><button type="button" data-act="back">Bring it back</button></p>`:''}
+  ${huntBox()}
   ${samples()}
   ${gh?'<h2>This device</h2><p>Signing out removes your key from this browser. The site stays as it is.</p><p><button type="button" data-act="signout">Sign out</button></p>':`<h2>Start over</h2><p>${onDisk?'':'Go back to the original samples. '}Anything added in this browser is removed. You can undo it afterwards.</p><p><button type="button" data-act="reset">Discard my changes</button></p>`}</div>`;
 };
@@ -1171,6 +1230,8 @@ document.addEventListener('click',async e=>{
   if(a==='unsample'&&again('Really remove them?')){try{await commit(l=>({...l,items:l.items.filter(i=>!i.sample)}));toast('Samples removed.');render()}catch(x){toast(x.message)}}
   if(a==='signout'){gh=null;try{localStorage.removeItem('github')}catch{}location.hash='home';render();toast('Signed out on this device.')}
   if(a==='reset'&&again('Really discard?')){try{await setAside()}catch(x){return toast(x.message)}await drop('library');lib=tidy(structuredClone(published||{updated:0,items:[]}));location.hash='home';toast(onDisk?'Everything was removed.':'Back to the published version.')}
+  if(a==='hunt'&&!hunt?.on){findCovers();return}
+  if(a==='unhunt'){hunt.stop=true;b.disabled=true;huntTell();return}
   if(a==='backup'){const was=b.textContent;b.disabled=true;b.textContent='Preparing…';
     try{toast(await backup((k,n)=>{if(n>4)b.textContent=`Photo ${k} of ${n}…`}))}catch(x){toast(x?.code==='declined'?'The download was cancelled, so there is no new backup.':"The backup couldn't be made. Try again.")}
     b.disabled=false;b.textContent=was;if($('#backed'))$('#backed').textContent=lastBackup()}
