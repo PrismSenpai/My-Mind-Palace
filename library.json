@@ -1,5 +1,5 @@
 {
- "updated": 1798620887217,
+ "updated": 1798620910568,
  "items": [
   {
    "id": "mala11759",
@@ -6611,9 +6611,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/8/8a/Hope_You%27re_Happy%2C_Lemon_volume_1_cover.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm148137",
