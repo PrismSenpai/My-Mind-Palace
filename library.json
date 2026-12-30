@@ -1,5 +1,5 @@
 {
- "updated": 1798620171531,
+ "updated": 1798620210517,
  "items": [
   {
    "id": "mala11759",
@@ -6223,9 +6223,10 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "",
+   "cover": "https://upload.wikimedia.org/wikipedia/en/9/93/Dungeon_Meshi_cover.jpeg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true
   },
   {
    "id": "malm152405",
