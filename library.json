@@ -1,5 +1,5 @@
 {
- "updated": 1798621001313,
+ "updated": 1798621029606,
  "items": [
   {
    "id": "mala11759",
@@ -6595,9 +6595,17 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "https://covers.openlibrary.org/b/id/12948998-L.jpg",
+   "cover": "https://m.media-amazon.com/images/I/81T4EbLdnmL._AC_UF1000,1000_QL80_.jpg",
    "fav": false,
-   "body": []
+   "body": [],
+   "own": true,
+   "fit": {
+    "z": 1,
+    "x": 0,
+    "y": 0,
+    "r": 0,
+    "ar": 0.757
+   }
   },
   {
    "id": "malm163630",
