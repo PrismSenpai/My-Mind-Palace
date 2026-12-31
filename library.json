@@ -1,5 +1,5 @@
 {
- "updated": 1798621468748,
+ "updated": 1798718235021,
  "items": [
   {
    "id": "mala11759",
@@ -14042,6 +14042,25 @@
    "fav": false,
    "body": [],
    "design": "Open-back, 3D-printed"
+  },
+  {
+   "id": "mybie24z67rd",
+   "cat": "shows",
+   "title": "The Exiled Heavy Knight Knows How to Game the System",
+   "by": "",
+   "year": "2026",
+   "format": "",
+   "status": "done",
+   "rating": "",
+   "date": "2026-12-31",
+   "tags": "",
+   "cover": "https://static.tvmaze.com/uploads/images/original_untouched/630/1577273.jpg",
+   "body": [],
+   "genre": "Action, Adventure, Anime",
+   "src": {
+    "n": "TVmaze",
+    "u": "https://www.tvmaze.com/shows/83670/the-exiled-heavy-knight-knows-how-to-game-the-system"
+   }
   }
  ],
  "v": 2
