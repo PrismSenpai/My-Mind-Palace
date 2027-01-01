@@ -1225,7 +1225,29 @@ document.addEventListener('keydown',e=>{if(!isOpen())return;if(e.key==='Escape')
   if(wheel.contains(document.activeElement)&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();rungs[(((Math.round(goal)+(e.key==='ArrowDown'?1:-1))%N)+N)%N].focus()}});
 addEventListener('resize',drawWheel);
 let shown = null, turning = 0, shown0 = null;
+/* ---------- Where you were ----------
+   Going back to a list puts you at the entry you opened instead of at the top, with the same filters. It also survives a refresh, which phones do by themselves after a while in another app.
+   Stepping in from the home page starts at the top. Kept in this tab only. */
 history.scrollRestoration='manual';
+const been = () => {const b=!!history.state?.been;if(!b)try{history.replaceState({been:1},'')}catch{}return b};   // true after back, forward or a refresh: a page you go to for the first time has no mark yet
+const resumed = been(), places = {}; let hold, landing = null;
+if(resumed) try{
+  const w=JSON.parse(sessionStorage.getItem('where')); Object.assign(places,w.places); query=w.query||''; diaryQuery=w.diary||'';
+  for(const k in CATS){const v=w.view[k];if(v&&SORTS[v.sort]&&(!v.format||CATS[k].formats?.includes(v.format))&&(!v.status||CATS[k].status?.[v.status]))view[k]=v}
+}catch{}
+const rows = () => [...main.querySelectorAll('#results a[href^="#item-"]')];
+const keepPlace = () => {
+  if(!shown) return; const l=rows(), a=l.find(x=>x.hash===location.hash)||l.find(x=>x.getBoundingClientRect().bottom>0);
+  places[shown]={y:Math.round(scrollY),w:innerWidth,a:a?.hash,t:a?Math.round(a.getBoundingClientRect().top):0};
+  try{sessionStorage.setItem('where',JSON.stringify({places,view,query,diary:diaryQuery}))}catch{}
+};
+/* If the window has another width than before, the rows are arranged differently, so it goes by the entry instead. Pictures that load late can push the page down, so it holds its place until you move */
+const goBack = p => {
+  const put=()=>{const a=p.w!==innerWidth&&rows().find(x=>x.hash===p.a);scrollTo(0,a?scrollY+a.getBoundingClientRect().top-Math.max(80,Math.min(p.t,innerHeight-a.offsetHeight-20)):p.y)}; put();
+  hold?.abort(); const c=hold=new AbortController(), o=new ResizeObserver(put); o.observe(main); c.signal.addEventListener('abort',()=>o.disconnect());
+  for(const n of ['wheel','touchstart','pointerdown','keydown','hashchange']) addEventListener(n,()=>c.abort(),{signal:c.signal,passive:true}); setTimeout(()=>c.abort(),3000);
+};
+addEventListener('pagehide',keepPlace); document.addEventListener('visibilitychange',()=>{if(document.hidden)keepPlace()});
 const render = () => {
   shown = route();
   editing = canEdit() && store.get('editing')!=='0';
@@ -1240,7 +1262,7 @@ const cat = it?it.cat:/^new-/.test(r)?r.slice(4):kind==='edit'?find(r.slice(5))?
   if(kind==='edit'||(kind==='new'&&r!=='new')) return editing?openEditor(r):(main.innerHTML=empty('Only the owner can change entries.'));
   main.innerHTML = CATS[r]?category(r) : r==='search'?search() : r==='new'&&editing?choose() : r==='manage'?manage() : r==='signin'?(gh?manage():signin()) : kind==='item'?item(r.slice(5)) : home();
   if(!known) return dress($('.scene'));
-  if(r==='search') $('#search').focus();
+  if(r==='search'&&!landing?.y) $('#search').focus();
 };
 upright.addEventListener('change',()=>{if($('.scene'))render()});
 /* Stepping into an item: the landscape comes closer until the item nearly fills the window, then the page changes. It never moves past its own edges */
@@ -1255,14 +1277,15 @@ document.addEventListener('click',e=>{const a=e.target.closest('.portal');if(!a|
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.target.closest?.('.portal')?.classList.add('lit')});
 for(const n of ['pointerup','pointercancel']) document.addEventListener(n,e=>{if(e.pointerType==='mouse')return;setTimeout(()=>document.querySelectorAll('.portal.lit').forEach(x=>{if(!x.parentNode.dataset.go)x.classList.remove('lit')}),n==='pointerup'?80:0)});
 addEventListener('hashchange',()=>{if(location.hash==='#main'){return}
-  foundFile=null;
+  const back=been(), to=route(), fresh=$('.scene'); foundFile=null;
   if(draft){clearTimeout(draftT);write(draftKey,draft);draft=null}
-  if(shown===route()) return;
-  turnPage()});
+  if(shown===to){if(!fresh){turning++;document.body.classList.remove('fading')}return}   // back again before the page had changed
+  keepPlace(); turnPage(back||(CATS[to]&&!fresh)?places[to]:null)});
 /* Switching sections: the old page fades out, then the new one fades in.
    To and from the landscape, the two pages dissolve into each other, so it never drops to a blank screen. */
-const turnPage = async () => {
-  const me=++turning, body=document.body, swap=async()=>{if(me!==turning)return;await render();scrollTo(0,0);if(route()!=='search')main.focus({preventScroll:true})};
+const turnPage = async place => {
+  const me=++turning, body=document.body, swap=async()=>{if(me!==turning)return;landing=place;await render();landing=null;
+    if(place)goBack(place);else scrollTo(0,0); if(route()!=='search'||place?.y)main.focus({preventScroll:true})};
   if(calm.matches) return swap();
   if(($('.scene')||route()==='home')&&document.startViewTransition){body.classList.remove('fading');const v=document.startViewTransition(swap);v.ready.catch(()=>{});v.finished.catch(()=>{});return}
   body.classList.add('fading'); await new Promise(ok=>setTimeout(ok,260));
@@ -1406,12 +1429,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='img-l
 
 /* Start */
 (async()=>{
-  if(route()==='home') render();   // the landscape doesn't need the library, so it doesn't wait for it
+  const first=route(), resume=()=>{landing=null;if(resumed&&places[first]&&route()===first)goBack(places[first])}; if(resumed)landing=places[first];
+  if(first==='home'){render();resume()}   // the landscape doesn't need the library, so it doesn't wait for it
   let isNew=onDisk; if(!onDisk) try{const q=await fetch('library.json',{cache:'no-cache'});if(q.ok)published=await q.json();else isNew=q.status===404}catch{}
   backed=await read('backed')||null; recent=await read('recent')||{}; for(const k in recent) if(Date.now()-recent[k].at>864e5) delete recent[k];
   const mine=(preview||onDisk)&&await read('library');
   lib = mine&&(!published||mine.updated>=published.updated) ? mine : structuredClone(published||lib); tidy(lib);
-  if(route()!=='home'||!$('.scene')) render(); if(!published&&!mine&&!isNew) toast("The library file couldn't be loaded.");
+  if(route()!=='home'||!$('.scene')){render();resume()} if(!published&&!mine&&!isNew) toast("The library file couldn't be loaded.");
   if(gh) try{const l=(await pull()).lib;if(l.updated>lib.updated){lib=l;if(!draft&&!/^(home$|edit-|new-)/.test(route()))render()}}   // the host can lag a few minutes behind
     catch(x){toast(x.message);if(x.status===401){gh=null;try{localStorage.removeItem('github')}catch{}location.hash='signin';render()}}
 })();
