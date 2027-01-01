@@ -1,5 +1,5 @@
 {
- "updated": 1798780131700,
+ "updated": 1798780366279,
  "items": [
   {
    "id": "mala11759",
@@ -14121,16 +14121,22 @@
    "year": "2022",
    "format": "",
    "status": "done",
-   "rating": "75",
-   "date": "2027-01-01",
+   "rating": "78",
+   "date": "",
    "tags": "",
    "cover": "https://static.tvmaze.com/uploads/images/original_untouched/425/1064782.jpg",
-   "body": [],
+   "body": [
+    {
+     "t": "heading",
+     "text": "Deeper than expected"
+    }
+   ],
    "genre": "Anime, Sports",
    "src": {
     "n": "TVmaze",
     "u": "https://www.tvmaze.com/shows/60383/blue-lock"
-   }
+   },
+   "fav": false
   }
  ],
  "v": 2
