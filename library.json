@@ -1,5 +1,5 @@
 {
- "updated": 1798721134265,
+ "updated": 1798778095342,
  "items": [
   {
    "id": "mala11759",
@@ -14051,11 +14051,20 @@
    "year": "2026",
    "format": "",
    "status": "done",
-   "rating": "",
+   "rating": "60",
    "date": "2026-12-31",
    "tags": "",
    "cover": "https://static.tvmaze.com/uploads/images/original_untouched/630/1577273.jpg",
-   "body": [],
+   "body": [
+    {
+     "t": "heading",
+     "text": "A basic pie with an interesting crust. "
+    },
+    {
+     "t": "text",
+     "text": "The main attractive factor of this anime initially for me was the studio behind it, GoHands. I am sure anyone who has watched a GoHands production will agree on their very...distinctive art style and direction. Whether it looks good or ugly is based on the individual, but personally for me I am a part of the former. The distinctly vibrant colours, a tad excessive number of visual effects as well as the (sometimes) outrageous angles and perspectives are their signature. And to my delight, they were able to successfully employ them, which has made this quite the joyful and enjoyable watch. Now, to be honest, other than the visuals, the story was quite generic for me. Nothing offensive; it hits all the story beats and character development. MC gets pushed down to the bottom and has to work his way up. Along the way makes friends and wow amazes everyone with his strength. All works well enough to keep me satisfied until the next Isekai comes. Typically I would label an anime like this Isekai slop, but in my books this does warrant some level of respect. Yes, it does have the generic tropes of an Isekai anime, but overall does enough things well and with a degree of competence that puts it a tier above. If you are able to stomach the visuals (I know it's not for everyone), this will definitely be a treat to watch. I am looking forward to the next season! "
+    }
+   ],
    "genre": "Action, Adventure, Anime",
    "src": {
     "n": "TVmaze",
