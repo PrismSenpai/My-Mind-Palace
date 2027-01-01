@@ -1,5 +1,5 @@
 {
- "updated": 1798782078119,
+ "updated": 1798782108019,
  "items": [
   {
    "id": "mala11759",
@@ -13817,17 +13817,18 @@
    "rating": "",
    "date": "",
    "tags": "",
-   "cover": "https://cdn.mos.cms.futurecdn.net/wEQQBPraQn9eto2XDdMsfA.jpg",
+   "cover": "https://www.jaben.com/cdn/shop/products/SR80x_2.jpg?v=1621859883&width=2048",
    "fav": false,
    "body": [],
    "design": "Open-back",
    "own": true,
    "fit": {
-    "z": 1.6695,
+    "z": 1,
     "x": 0,
     "y": 0,
     "r": 0,
-    "ar": 1.7778
+    "ar": 1,
+    "bg": "#f3f4ee"
    }
   },
   {
