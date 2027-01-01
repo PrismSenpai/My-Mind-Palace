@@ -1,5 +1,5 @@
 {
- "updated": 1798780047698,
+ "updated": 1798780117183,
  "items": [
   {
    "id": "mala11759",
@@ -14111,6 +14111,25 @@
    "src": {
     "n": "TVmaze",
     "u": "https://www.tvmaze.com/shows/80375/bleach-thousand-year-blood-war"
+   }
+  },
+  {
+   "id": "mycj7vhiflhq",
+   "cat": "shows",
+   "title": "Blue Lock",
+   "by": "Eight Bit",
+   "year": "2022",
+   "format": "",
+   "status": "done",
+   "rating": "75",
+   "date": "2027-01-01",
+   "tags": "",
+   "cover": "https://static.tvmaze.com/uploads/images/original_untouched/425/1064782.jpg",
+   "body": [],
+   "genre": "Anime, Sports",
+   "src": {
+    "n": "TVmaze",
+    "u": "https://www.tvmaze.com/shows/60383/blue-lock"
    }
   }
  ],
