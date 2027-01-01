@@ -1,5 +1,5 @@
 {
- "updated": 1798778181381,
+ "updated": 1798778612063,
  "items": [
   {
    "id": "mala11759",
@@ -122,12 +122,17 @@
    "genre": "Comedy",
    "format": "",
    "status": "done",
-   "rating": "",
+   "rating": "85",
    "date": "",
    "tags": "",
    "cover": "https://cdn.myanimelist.net/images/anime/1139/95077l.jpg",
    "fav": false,
-   "body": []
+   "body": [
+    {
+     "t": "heading",
+     "text": "Deceptively funny with lots of personality"
+    }
+   ]
   },
   {
    "id": "mala66",
