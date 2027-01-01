@@ -179,6 +179,7 @@ figure{margin:28px 0}figure img{width:100%;border-radius:var(--radius);margin-in
 form{max-width:860px}fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:24px 0 28px}legend{font-size:19px;padding:0 12px 0 0}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
 .fields .full{grid-column:1/-1}.f label,.f>span{display:block;font-size:14px;margin-bottom:4px}
+.left{padding:20px 22px;margin-top:8px}.left p:first-child{margin-top:0}.thumbs{display:flex;flex-wrap:wrap;gap:8px;max-height:320px;overflow:auto}.thumbs i{font-style:normal}.thumbs a{font-size:13px;color:var(--soft)}.thumbs img{height:72px;width:auto;max-width:140px;object-fit:cover;border-radius:var(--radius);background:var(--panel)}
 summary{cursor:pointer;min-height:44px;padding:8px 0}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;min-height:20px;height:20px}
 /* Adding something: find it, then only your own part is left */
@@ -541,7 +542,7 @@ const rate = i => i.rating===''||i.rating==null ? '' : `${i.rating}/${CATS[i.cat
 const statusName = i => CATS[i.cat].status[i.status] || '';
 const isWant = i => i.status==='want';
 const byDate = (a,b) => (b.date||'').localeCompare(a.date||'');
-let toastT; const toast = (m,act,label) => {const t=$('#toast');t.textContent=m;if(act){const b=document.createElement('button');b.type='button';b.dataset.act=act;b.textContent=label;t.append(b)}clearTimeout(toastT);toastT=setTimeout(()=>t.textContent='',act?9000:4500)};
+let toastT; const toast = (m,act,label) => {const t=$('#toast');t.textContent=m;if(act){const b=document.createElement('button');b.type='button';b.dataset.act=act;b.textContent=label;t.append(b)}clearTimeout(toastT);toastT=setTimeout(()=>t.textContent='',act||m.length>70?9000:4500)};
 const store = {get:k=>{try{return localStorage.getItem(k)}catch{return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 
 /* Browser storage big enough for images */
@@ -583,31 +584,53 @@ const pull = async () => {
 };
 const eachImage = (l,fn) => l.items.forEach(i=>{if(i.cover)i.cover=fn(i.cover)??i.cover;(i.body||[]).forEach(b=>{if(b.t==='image')b.src=fn(b.src)??b.src})});
 const refs = l => {const o=new Set();eachImage(l,u=>{if(/^images\//.test(u))o.add(u)});return o};
+/* Several files in one commit and one request. GitHub allows about 500 single uploads an hour, which a site full of covers would pass.
+   files: [path, base64]. Gives back the new commit, 'stale' if another device saved in between, or nothing if this way isn't open */
+const sendTogether = async (now,files,headline) => {
+  let j=null; try{const q=await fetch('https://api.github.com/graphql',{method:'POST',headers:{Authorization:'Bearer '+gh.token,'Content-Type':'application/json'},body:JSON.stringify({query:'mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}',
+    variables:{input:{branch:{repositoryNameWithOwner:gh.repo,branchName:now.branch},message:{headline},expectedHeadOid:now.head,fileChanges:{additions:files.map(([path,contents])=>({path,contents}))}}}})});j=await q.json()}catch{}
+  return j?.data?.createCommitOnBranch?.commit?.oid||((j?.errors||[]).some(e=>e.type==='STALE_DATA')?'stale':'');
+};
+const b64 = t => {const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
+const FULL = (n,size) => n>=80||size>=45e5;  // how much goes in one request
+/* The photos of a restored backup, ahead of the entries that use them. If it stops half way, the ones that arrived are skipped next time */
+const sendPhotos = async (now,paths,photos,tell) => {
+  let k=0, first=true; const todo=[...paths];
+  while(todo.length){
+    const part=[]; let size=0; while(todo.length&&!FULL(part.length,size)){const x=todo.shift(),d=photos[x].split(',')[1];part.push([x,d]);size+=d.length}
+    let id=''; for(let go=0;go<4;go++){id=await sendTogether(now,part,'Restore photos');if(id&&id!=='stale')break;if(id==='stale')now={...now,...await pull()};else if(first)return false;else await new Promise(r=>setTimeout(r,2000*(go+1)))}
+    if(!id||id==='stale')throw Error("GitHub stopped answering part of the way. What arrived is kept, so try again in a while and it carries on.");
+    now={...now,head:id}; first=false; k+=part.length; tell?.(k,paths.length);
+  }
+  return true;
+};
 /* Applies one change to the newest copy, so editing on a phone and a laptop never overwrites the other */
 const put = {};                              // photos already sent during a restore, so trying again carries on where it stopped
 const push = async (change,{photos={},tell}={}) => {
-  const sent={};
+  const sent={}, early=[]; let bulk=false;
   for(let go=0;;go++){
     const now=await pull(), before=refs(now.lib), next=structuredClone(change(structuredClone(now.lib))); next.updated=Date.now();   // copies, so a retry still has the photos
     const fresh=[]; eachImage(next,u=>{const m=/^data:image\/(jpeg|png|webp|gif);base64,(.+)$/s.exec(u||'');if(!m)return;
       sent[u]??={path:`images/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.${m[1]==='jpeg'?'jpg':m[1]}`,data:m[2]};fresh.push(u);return sent[u].path});
-    for(const u of new Set(fresh)) sent[u].sha??=(await api('/git/blobs',{content:sent[u].data,encoding:'base64'})).sha;
+    for(const u of new Set(fresh)) if(!sent[u].sha&&fresh.length>20) await new Promise(r=>setTimeout(r,800)),sent[u].sha=(await api('/git/blobs',{content:sent[u].data,encoding:'base64'})).sha; else sent[u].sha??=(await api('/git/blobs',{content:sent[u].data,encoding:'base64'})).sha;
     const after=refs(next), file=(path,x)=>({path,mode:'100644',type:'blob',...x});
     const need=[...after].filter(x=>!now.files.has(x)&&isPhoto(photos[x])); let k=0;
+    if(need.length>15&&!bulk){bulk=true;if(await sendPhotos(now,need,photos,tell)){early.push(...need);go--;continue}}
     for(const x of need){const id=gh.repo+' '+x+photos[x].length;put[id]??=(await api('/git/blobs',{content:photos[x].split(',')[1],encoding:'base64'})).sha;now.shas[x]=put[id];tell?.(++k,need.length)}
     const tree=await api('/git/trees',{base_tree:now.tree,tree:[file('library.json',{content:JSON.stringify(next,null,1)}),...[...new Set(fresh)].map(u=>file(sent[u].path,{sha:sent[u].sha})),...need.map(x=>file(x,{sha:now.shas[x]})),...[...before].filter(x=>!after.has(x)&&now.files.has(x)).map(x=>file(x,{sha:null}))]});
     const c=await api('/git/commits',{message:'Update library',tree:tree.sha,parents:[now.head]});
     try{await api('/git/refs/heads/'+now.branch,{sha:c.sha},'PATCH')}catch(e){if([409,422].includes(e.status)&&go<3)continue;throw e}
-    for(const u in sent) recent[sent[u].path]={src:u,at:Date.now()}; for(const x of need) recent[x]={src:photos[x],at:Date.now()}; write('recent',recent);
+    for(const u in sent) recent[sent[u].path]={src:u,at:Date.now()}; for(const x of [...early,...need]) recent[x]={src:photos[x],at:Date.now()}; write('recent',recent);
     return next;
   }
 };
 /* Every change goes through here. Throws with a readable message if it could not be saved. */
+let saving = Promise.resolve();              // on a computer saves happen one after the other, so none is lost while images are being copied
 const commit = async (change,extra) => {
   if(gh){lib=await push(change,extra);return}
-  const next=change(structuredClone(lib)); next.updated=Date.now();
-  if(!await write('library',next)) throw Error("This browser couldn't store the change. It may be out of space or in private mode.");
-  lib=next;
+  const mine=saving.then(async()=>{const next=change(structuredClone(lib)); next.updated=Date.now();
+    if(!await write('library',next)) throw Error("This browser couldn't store the change. It may be out of space or in private mode.");
+    lib=next}); saving=mine.catch(()=>{}); return mine;
 };
 const upsert = d => l => {const n=l.items.findIndex(i=>i.id===d.id);n<0?l.items.push(d):l.items[n]=d;return l};
 const remove = id => l => ({...l,items:l.items.filter(i=>i.id!==id)});
@@ -635,11 +658,11 @@ const unfinished = async () => {
   return o;
 };
 const pack = async tell => {
-  const library=structuredClone(lib), drafts=await unfinished(), photos={}, todo=new Set(), lost=[], asData=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+  const library=structuredClone(lib), drafts=await unfinished(), photos={}, todo=new Set(), lost=[];
   for(const l of [library,{items:Object.values(drafts)}]) eachImage(l,u=>{const m=isPhoto(u);if(m){const x=`images/${hash(u).toString(36)}${hash(u,7).toString(36)}.${m[1]==='jpeg'?'jpg':m[1]}`;photos[x]=u;return x}if(/^images\//.test(u))todo.add(u)});
   const queue=[...todo], n=queue.length; let k=0;
   await Promise.all(Array.from({length:6},async()=>{for(let x;x=queue.pop();){
-    let u=recent[x]?.src; if(!u&&!onDisk)try{const q=await fetch(x);if(q.ok)u=await asData(await q.blob())}catch{}
+    let u=recent[x]?.src; if(!isPhoto(u)&&!onDisk)try{const q=await fetch(x);if(q.ok)u=await asData(await q.blob())}catch{}
     if(isPhoto(u))photos[x]=u;else lost.push(x); tell?.(++k,n)}}));
   if(lost.length&&gh)try{const {shas}=await pull();for(const x of [...lost])if(shas[x]){const b=await api('/git/blobs/'+shas[x]);photos[x]=`data:image/${x.split('.').pop().replace('jpg','jpeg')};base64,${b.content.replace(/\s/g,'')}`;lost.splice(lost.indexOf(x),1)}}catch{}   // just uploaded and not on the site yet
   return {made:Date.now(),library,drafts,photos,lost};
@@ -689,7 +712,7 @@ const huntSays = () => {const h=hunt;if(!h)return '';
   if(h.on)return h.stop?'Stopping…':h.stage===1?`Checking the covers you have: ${h.k} of ${h.n}`:h.stage===2?`Looking for covers: ${h.k} of ${h.n}, ${h.got} found so far`:'Saving…';
   return `${h.error?h.error+' ':h.stop?'Stopped. ':''}${h.got?`Added ${many(h.got,'cover')}.`:h.n||h.error||h.stop?'No new covers found.':'Every cover is there already.'}${h.down?` ${many(h.down,'entry')} couldn't be checked because a database didn't answer. Try again later.`:''}`};
 const huntBox = () => preview||!lib.items.some(i=>COVERED.includes(i.cat))?'':`<h2>Covers</h2><p>Looks up covers for movies, shows, books and music that have none, or whose cover no longer loads. Covers you chose yourself stay as they are.</p>
-  <p class="row">${hunt?.on?'<button type="button" data-act="unhunt">Stop</button>':'<button type="button" data-act="hunt">Find missing covers</button>'}<span class="soft" id="hunt" role="status">${esc(huntSays())}</span></p>${!hunt?.on&&hunt?.left?.length?`<details><summary>${many(hunt.left.length,'entry')} still without a cover</summary><p>${hunt.left.map(find).filter(Boolean).map(i=>`<a href="#edit-${esc(i.id)}">${esc(i.title)}</a>`).join('<br>')}</p></details>`:''}`;
+  <p class="row">${hunt?.on?'<button type="button" data-act="unhunt">Stop</button>':`<button type="button" data-act="hunt" ${keeping?.on?'disabled':''}>Find missing covers</button>`}<span class="soft" id="hunt" role="status">${esc(huntSays())}</span></p>${!hunt?.on&&hunt?.left?.length?`<details><summary>${many(hunt.left.length,'entry')} still without a cover</summary><p>${hunt.left.map(find).filter(Boolean).map(i=>`<a href="#edit-${esc(i.id)}">${esc(i.title)}</a>`).join('<br>')}</p></details>`:''}`;
 const huntTell = () => {const x=$('#hunt');if(x)x.textContent=huntSays()};
 const findCovers = async () => {
   const h=hunt={on:true,stage:1,k:0,n:0,got:0,left:[],down:0,stop:false}, found=new Map(), nap=t=>new Promise(r=>setTimeout(r,t)), redraw=()=>{if(route()==='manage'&&!foundFile)render()}; redraw();
@@ -710,6 +733,115 @@ const findCovers = async () => {
   }catch(x){h.error=x?.message||"That didn't work."}
   h.stage=3;huntTell(); h.got=0; try{await save()}catch(x){h.error=x?.message||"The covers couldn't be saved.";h.got=0}
   h.on=false; redraw(); if(route()!=='manage')toast(huntSays());
+};
+/* ---------- Copies of linked images ----------
+   Images added by link, and covers found online, live on other sites. This keeps a copy of each one with the site, like an uploaded photo: covers, and the images in reviews and diary entries.
+   Many sites don't let a page read their images, so those come through wsrv.nl, a free image service that does. It is only given the image's address.
+   For sites that refuse that as well, the images can be taken out of a page saved in Chrome, because a browser can always save what it shows. */
+let keeping = null;
+const isLinked = u => /^https?:\/\//i.test(u||'');
+/* Every linked image once, with the largest size it is used at */
+const linked = (l=lib) => {const m=new Map(), add=(u,max)=>{if(isLinked(u))m.set(u,Math.max(max,m.get(u)||0))};
+  for(const i of l.items){add(i.cover,COVERED.includes(i.cat)&&!i.own?640:1400);(i.body||[]).forEach(b=>{if(b.t==='image')add(b.src,1600)})} return m};
+const asData = f => new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+/* Small enough to keep, and otherwise as it was: animations keep moving and see-through images stay see-through */
+const slim = async (f,max) => {
+  const h=String.fromCharCode(...new Uint8Array(await f.slice(0,600).arrayBuffer())), svg=/^\s*(\uFEFF|\xEF\xBB\xBF)?\s*<(svg|\?xml|!--|!doctype svg)/i.test(h);
+  const type=h.startsWith('\xFF\xD8')?'image/jpeg':h.startsWith('\x89PNG')?'image/png':h.startsWith('GIF8')?'image/gif':h.startsWith('RIFF')&&h.slice(8,12)==='WEBP'?'image/webp':'', same=()=>asData(new Blob([f],{type}));
+  const pic=svg?await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error());i.src=URL.createObjectURL(new Blob([f],{type:'image/svg+xml'}))}):await createImageBitmap(f), W=pic.width||300, H=pic.height||150;
+  try{
+    if(W<2) throw Error();                     // an empty picture, which some sites send instead of an error
+    if(type==='image/gif'||(type==='image/webp'&&h.slice(12,16)==='VP8X'&&h.charCodeAt(20)&2)||(type==='image/png'&&h.includes('acTL'))){if(f.size>2e7)throw Error();return same()}
+    const k=svg?Math.min(max,1200)/Math.max(W,H):Math.min(1,max/Math.max(W,H)); if(type&&k===1&&f.size<=(max<=640?6e4:5e5)) return same();
+    const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}); c.width=Math.max(1,Math.round(W*k)); c.height=Math.max(1,Math.round(H*k)); x.drawImage(pic,0,0,c.width,c.height);
+    if(type!=='image/jpeg'){const a=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<a.length;i+=4)if(a[i]<250){const w=c.toDataURL('image/webp',.9);return w.startsWith('data:image/webp')?w:c.toDataURL('image/png')}}
+    return c.toDataURL('image/jpeg',.85);
+  }finally{pic.close?.();if(svg)URL.revokeObjectURL(pic.src)}
+};
+const shapeOf = u => new Promise(ok=>{const i=new Image(),t=setTimeout(()=>ok(0),12000),end=v=>{clearTimeout(t);ok(v)};i.referrerPolicy='no-referrer';i.onload=()=>end(i.naturalWidth/i.naturalHeight||0);i.onerror=()=>end(0);i.src=u});
+const closed = {}, refused = new Set();      // sites that don't let a page read their images, and images that couldn't be copied
+let barred = {};                             // sites that turn the image service away too, so the rest of their images aren't asked for
+const twins = u => [u,u.replace(/^https:\/\/cdn\d?\.albumoftheyear\.org\/\d+x\d*\/album\//,'https://cdn.albumoftheyear.org/album/').replace(/^https:\/\/cdn\.myanimelist\.net\/images\//,'https://myanimelist.net/images/')].filter((x,i,l)=>l.indexOf(x)===i);   // the same picture at its other address
+const copyOf = async (u,max) => {
+  const grab=async x=>{const q=await fetch(x,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});if(!q.ok)throw Object.assign(Error(),{status:q.status});return slim(await q.blob(),max)}, h=new URL(u).host;
+  if((closed[h]||0)<2)try{const d=await grab(u);closed[h]=-1e9;return d}catch(x){if(x instanceof TypeError)closed[h]=(closed[h]||0)+1}
+  if(barred[h]>=8) throw Error();
+  const real=shapeOf(u); let why;
+  for(const x of twins(u))try{
+    const d=await grab(`https://wsrv.nl/?url=${encodeURIComponent(x)}&w=${max}&h=${max}&fit=inside&we&n=-1&q=90`), a=await real, b=await shapeOf(d);
+    if(a&&b&&Math.abs(a/b-1)>.04) throw Error();                // another shape, so it isn't the same picture: some sites answer with a notice
+    barred[h]=-1e9; return d;
+  }catch(e){why=e;if(e?.status===429)throw e}
+  barred[h]=(barred[h]||0)+1; throw why;
+};
+const swapIn = (l,m,to) => {eachImage(l,u=>{const f=m.get(u);return f&&to(f)});return l};
+/* m: image address -> {data}. On GitHub a whole batch goes up as one request. If that way isn't open, each image is sent by itself */
+const keepBatch = async m => {
+  if(gh) for(let go=0;go<4;go++){
+    const now=await pull(), next=structuredClone(now.lib), files=new Map(); next.updated=Math.max(Date.now(),(now.lib.updated||0)+1);
+    swapIn(next,m,f=>{f.path??=`images/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.${f.data.match(/^data:image\/(\w+)/)[1].replace('jpeg','jpg')}`;files.set(f.path,f);return f.path}); if(!files.size){lib=now.lib;return}
+    const id=await sendTogether(now,[...[...files].map(([p,f])=>[p,f.data.split(',')[1]]),['library.json',b64(JSON.stringify(next,null,1))]],'Keep copies of images');
+    if(id==='stale') continue;
+    if(!id){if(m.size<=20)break;const all=[...m],half=all.length>>1;await keepBatch(new Map(all.slice(0,half)));return keepBatch(new Map(all.slice(half)))}
+    if(next.updated>(lib.updated||0)) lib=next; for(const [u,f] of m)if(f.path)recent[f.path]={src:u,at:Date.now()}; write('recent',recent); return;   // until the host serves the copy, the original is shown
+  }
+  return commit(l=>swapIn(l,m,f=>f.data));
+};
+const keepSays = () => {const h=keeping, n=linked().size;
+  if(h?.on) return h.stop?'Stopping…':`Copying ${h.k} of ${h.n}, ${h.got} saved so far`;
+  if(!h) return n?`${many(n,'image')} ${n===1?'is a link to another site':'are links to other sites'}.`:'Every image is kept here already.';
+  return `${h.error?h.error+' ':h.stop?'Stopped. ':''}${h.got?`Saved ${many(h.got,'image')}.`:'Nothing was saved.'}${n?` ${n} ${n===1?'is still a link':'are still links'}.`:' Every image is kept here now.'}`};
+const keepTell = () => {const x=$('#keep');if(x)x.textContent=keepSays()};
+const usedIn = u => lib.items.filter(i=>i.cover===u||(i.body||[]).some(b=>b.src===u));
+const keepBox = () => {
+  const h=keeping, n=linked().size, left=!h?.on&&h?h.left.filter(u=>usedIn(u).length):[]; if(preview||!lib.items.length) return '';
+  if(!n&&!h) return `<h2>Images from other sites</h2><p>${keepSays()} When you save an entry, any image it links to is copied for you.</p>`;
+  return `<h2>Images from other sites</h2><p>Images added by link, and covers found online, vanish here if the site they came from removes them. This keeps a copy of every one ${gh?'in your repository':'in this browser'} and in your backups, including the images in your reviews and diary. New ones are copied when you save an entry.</p>
+  <p class="row">${h?.on?'<button type="button" data-act="unkeep">Stop</button>':`<button type="button" data-act="keep" ${hunt?.on||!n?'disabled':''}>Save copies of the images</button>`}<span class="soft" id="keep" role="status">${esc(keepSays())}</span></p>
+  ${left.length?`<div class="empty left"><p>${many(left.length,'image')} couldn't be copied automatically. Your browser can still save the ones that show here. In Chrome or Edge on a computer:</p>
+  <p>1. Wait until the pictures below have loaded. <span class="soft" id="ready"></span><br>2. Press Ctrl + S (⌘ S on a Mac), choose “Webpage, Single File” as the type, and save it.<br>3. Give that file back here: <label class="btn filebtn">Pick the saved page<input id="saved-page" type="file" accept=".mhtml,.mht,multipart/related,message/rfc822"></label></p>
+  <div class="thumbs">${left.map(u=>{const i=usedIn(u)[0];return `<a href="#edit-${esc(i.id)}" title="${esc(i.title)}"><img src="${esc(u)}" alt="${esc(i.title)}" referrerpolicy="no-referrer" data-t="${esc(i.title)}: this one no longer opens"></a>`}).join('')}</div></div>`:''}`;
+};
+const ready = () => {const l=[...document.querySelectorAll('.thumbs img')], k=l.filter(i=>i.complete).length; if($('#ready'))$('#ready').textContent=!k?'':k<l.length?`${k} of ${l.length} so far.`:'They all have.'};
+document.addEventListener('load',e=>{if(e.target.closest?.('.thumbs'))ready()},true);
+/* Copies a list of images and saves them in batches. get turns an address into its data */
+const keepAll = async (todo,get,h) => {
+  let m=new Map(), size=0; const save=async()=>{if(!m.size)return;const now=m;m=new Map();size=0;await keepBatch(now);h.got+=now.size;keepTell()};
+  while(todo.length&&!h.stop){
+    const part=todo.splice(0,12); let busy=0;
+    await Promise.all(Array.from({length:4},async()=>{for(let t;!h.stop&&(t=part.pop());){
+      try{const data=await get(...t);m.set(t[0],{data});size+=data.length}catch(x){if(x?.status===429||!navigator.onLine)busy++;else h.left.push(t[0])} h.k++;keepTell()}}));
+    if(FULL(m.size,size)) await save();
+    if(!navigator.onLine){await save();throw Error("You're offline.")}
+    if(busy>5){await save();throw Error('The image service asked for a break. Try again in an hour to carry on.')}
+  }
+  await save();
+};
+const keepRun = async job => {
+  const h=keeping={on:true,k:0,n:0,got:0,left:keeping?.left||[],stop:false}, redraw=()=>{if(route()==='manage'&&!foundFile)render()};
+  try{await job(h,redraw)}catch(x){h.error=x?.status===403||x?.status===429?'GitHub asked for a break. Try again in an hour to carry on.':x?.message||"That didn't work."}
+  const still=linked(); h.on=false; h.left=[...new Set(h.left)].filter(u=>still.has(u)); h.left.forEach(u=>refused.add(u)); redraw(); if(route()!=='manage')toast(keepSays());
+};
+const keepImages = () => keepRun(async(h,redraw)=>{
+  const todo=[...linked()]; barred={}; refused.clear(); h.left=[]; h.n=todo.length; redraw(); await keepAll(todo,copyOf,h);
+  if(h.left.length&&!h.stop){const again=h.left.map(u=>[u,linked().get(u)]).filter(x=>x[1]);h.left=[];h.k-=again.length;await new Promise(r=>setTimeout(r,1500));await keepAll(again,copyOf,h)}   // a second try, for the ones that were only slow
+});
+/* A page saved in Chrome as one file holds every image it showed, each under its own address */
+const keepFromPage = f => keepRun(async(h,redraw)=>{
+  const t=await f.text(), edge=t.slice(0,4000).match(/boundary="?([^"\r\n;]+)/i)?.[1]; if(!edge) throw Error('That file isn\'t a page saved as “Webpage, Single File”.');
+  const name=u=>{try{return new URL(u).href.replace(/^https?:|#.*$/g,'')}catch{return u}}, want=new Map([...linked()].map(([u,max])=>[name(u),[u,max]])), found=[];
+  for(const part of t.split('--'+edge)){
+    const i=part.search(/\r?\n\r?\n/), head=i<0?'':part.slice(0,i).replace(/\r?\n[ \t]+/g,''), at=name(head.match(/^Content-Location:\s*(\S+)/im)?.[1]), w=want.get(at), how=head.match(/^Content-Transfer-Encoding:\s*([\w-]+)/im)?.[1].toLowerCase();
+    if(w&&how){want.delete(at);found.push([...w,()=>how==='base64'?atob(part.slice(i).replace(/\s/g,'')):how==='quoted-printable'?part.slice(i).trim().replace(/=\r?\n/g,'').replace(/=([\dA-F]{2})/gi,(m,x)=>String.fromCharCode(parseInt(x,16))):part.slice(i)])}
+  }
+  h.n=found.length; redraw(); if(!found.length) throw Error("None of the images were in that file. Wait until the pictures have loaded, then save the page again.");
+  await keepAll(found,async(u,max,bytes)=>slim(new Blob([Uint8Array.from(bytes(),c=>c.charCodeAt(0))]),max),h);
+});
+/* When an entry is saved, the images it links to are copied first. One that can't be had in time stays a link, and the button tries it again */
+const keepNow = async d => {
+  const l={items:[d]}, todo=[...linked(l)].filter(x=>!refused.has(x[0])), got=new Map(); if(preview||!todo.length||!navigator.onLine) return;
+  await Promise.race([new Promise(ok=>setTimeout(ok,12000)),Promise.all(todo.map(async([u,max])=>{try{got.set(u,{data:await copyOf(u,max)})}catch(x){if(x?.status!==429&&navigator.onLine)refused.add(u)}}))]);
+  swapIn(l,got,f=>f.data);
 };
 /* The same thing entered twice counts as one, even if it was added separately */
 const keyOf = i => {const w=t=>plain(t).replace(/[^\p{L}\p{N}]+/gu,'');return [i.cat,w(i.title),i.cat==='diary'?i.date:w(i.by)+'|'+(i.year||'')].join('|')};
@@ -832,13 +964,14 @@ const manage = () => {
   const n=lib.items.length;
   return `<div class="head"><h1>Back up or restore</h1></div><div class="body">
   <p>${gh?`Everything is saved in your GitHub repository, <b>${esc(gh.repo)}</b>, with its history. A backup is an extra copy that doesn't depend on GitHub.`:onDisk?"What you write is kept in this browser, on this computer. Clearing the browser's data, or changing browser or computer, would lose it. So keep a backup somewhere else too, such as Google Drive or iCloud.":'This is the preview, so what you add stays in this browser. A backup from here can be restored on the site itself.'}</p>
-  <h2>Back up</h2><p>One file with everything you've written${n?`: ${n===1?'your entry':`all ${n} entries`}, the photos you uploaded and any unfinished drafts`:''}. It opens in any browser, so you can read it even without the site. Pictures added by link stay as links.</p>
+  <h2>Back up</h2><p>One file with everything you've written${n?`: ${n===1?'your entry':`all ${n} entries`}, the photos you uploaded and any unfinished drafts`:''}. It opens in any browser, so you can read it even without the site. Images that are still on another site stay as links.</p>
   <p class="row">${preview&&!downloads?'<span class="soft">Downloading is not available in this view.</span>':'<button type="button" class="primary" data-act="backup">Download a backup</button>'}<span class="soft" id="backed">${lastBackup()}</span></p>
   ${preview?'':`<label class="check"><input type="checkbox" id="auto-backup" ${store.get('autobackup')==='1'?'checked':''}> Download one by itself once a week, when I save something</label>`}
   <h2>Restore</h2><p>If something happens, upload a backup and everything in it comes back. You'll see what's in it first, and nothing changes until you say so.</p>
   <p><label class="btn filebtn">Upload a backup<input id="restore" type="file" accept=".html,.htm,.json,text/html,application/json"></label></p><div id="found" role="status">${foundCard()}</div>
   ${was?`<h2>Undo</h2><p>You last changed everything at once ${clock(was.at)}. What was here before then, ${many(was.n,'entry')}, is still kept in this browser.</p><p><button type="button" data-act="back">Bring it back</button></p>`:''}
   ${huntBox()}
+  ${keepBox()}
   ${samples()}
   ${gh?'<h2>This device</h2><p>Signing out removes your key from this browser. The site stays as it is.</p><p><button type="button" data-act="signout">Sign out</button></p>':`<h2>Start over</h2><p>${onDisk?'':'Go back to the original samples. '}Anything added in this browser is removed. You can undo it afterwards.</p><p><button type="button" data-act="reset">Discard my changes</button></p>`}</div>`;
 };
@@ -1141,7 +1274,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG'||t.d
   if(draft?.cover&&!preview&&t.closest('#pic,#sum')&&draft.cover===justFound){justFound='';setCover('');return}   // the database had no cover after all
   if(t.closest('#pic')&&$('#covermsg'))$('#covermsg').textContent=noShow();
   if(t.closest('#sum')&&!draft?.title)say(noShow());
-  const i=document.createElement('i');i.textContent=t.dataset.t;t.replaceWith(i)},true);
+  const i=document.createElement('i');i.textContent=t.dataset.t;t.replaceWith(i);ready()},true);
 /* Pasting a copied image: the first becomes the cover, and the rest go in the review. Pasting inside the review always adds it there */
 document.addEventListener('paste',async e=>{
   const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/')), said=e.clipboardData?.getData('text')||'';
@@ -1176,6 +1309,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='restore'&&t.files[0]){const f=t.files[0];t.value='';$('#found').innerHTML='<p class="soft">Reading it…</p>';
     try{foundFile=readBackup(await f.text())}catch{foundFile=null}
     if($('#found')){$('#found').innerHTML=foundFile?foundCard():`<p class="err">That file isn't a complete backup from this site, so nothing was changed.</p>`;$('#found').scrollIntoView({block:'nearest'})}}
+  if(t.id==='saved-page'&&t.files[0]&&!keeping?.on&&!hunt?.on){keepFromPage(t.files[0]);return}
   if(t.id==='auto-backup'){store.set('autobackup',t.checked?'1':'0');toast(t.checked?(changed()?"On. The next one comes when you next save something, a week or more after the last.":'On. You\'ll get one each week that you save something.'):'Off.')}
 });
 document.addEventListener('submit',async e=>{
@@ -1200,9 +1334,10 @@ document.addEventListener('submit',async e=>{
   if(d.status==='now'||d.status==='want') d.date='';   // not finished, so it has no finish date
   d.body=d.body.filter(b=>b.t==='image'?b.src:(b.text||'').trim());
   b.disabled=true;b.textContent='Saving…';$('#err').textContent='';
+  await keepNow(d);
   try{await commit(upsert(d))}catch(x){b.disabled=false;b.textContent='Save';if($('#err'))$('#err').textContent=x.message+' Your draft is safe.';return}
   if(draftKey===key)await dropDraft();else await drop(key);
-  location.hash='item-'+d.id; const said=gh?'Saved. Visitors usually see it within a few minutes.':'Saved.', days=(Date.now()-(backed?.at||0))/864e5, n=preview?0:changed();
+  location.hash='item-'+d.id; const links=preview?0:linked({items:[d]}).size, said=links?`Saved, but ${many(links,'image')} couldn't be copied and ${links===1?'is still a link':'are still links'}. “Back up or restore” in the menu can try again.`:gh?'Saved. Visitors usually see it within a few minutes.':'Saved.', days=(Date.now()-(backed?.at||0))/864e5, n=preview?0:changed();
   if(n&&days>=7&&store.get('autobackup')==='1') return backup().then(()=>toast('Saved. This week\'s backup is in your downloads.')).catch(()=>toast(said+' This week\'s backup couldn\'t be made.'));
   if(n&&onDisk&&store.get('nagged')!==today()&&(backed?n>=10||days>=14:lib.items.length>=3)){store.set('nagged',today());return toast(backed?`Saved. ${many(n,'change')} not backed up yet.`:"Saved. You haven't made a backup yet.",'backup','Back up now')}
   toast(said);
@@ -1230,7 +1365,9 @@ document.addEventListener('click',async e=>{
   if(a==='unsample'&&again('Really remove them?')){try{await commit(l=>({...l,items:l.items.filter(i=>!i.sample)}));toast('Samples removed.');render()}catch(x){toast(x.message)}}
   if(a==='signout'){gh=null;try{localStorage.removeItem('github')}catch{}location.hash='home';render();toast('Signed out on this device.')}
   if(a==='reset'&&again('Really discard?')){try{await setAside()}catch(x){return toast(x.message)}await drop('library');lib=tidy(structuredClone(published||{updated:0,items:[]}));location.hash='home';toast(onDisk?'Everything was removed.':'Back to the published version.')}
-  if(a==='hunt'&&!hunt?.on){findCovers();return}
+  if(a==='hunt'&&!hunt?.on&&!keeping?.on){keeping=null;findCovers();return}
+  if(a==='keep'&&!keeping?.on&&!hunt?.on){keepImages();return}
+  if(a==='unkeep'){keeping.stop=true;b.disabled=true;keepTell();return}
   if(a==='unhunt'){hunt.stop=true;b.disabled=true;huntTell();return}
   if(a==='backup'){const was=b.textContent;b.disabled=true;b.textContent='Preparing…';
     try{toast(await backup((k,n)=>{if(n>4)b.textContent=`Photo ${k} of ${n}…`}))}catch(x){toast(x?.code==='declined'?'The download was cancelled, so there is no new backup.':"The backup couldn't be made. Try again.")}
