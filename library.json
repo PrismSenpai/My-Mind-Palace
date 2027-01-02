@@ -1,5 +1,5 @@
 {
- "updated": 1798871527602,
+ "updated": 1798877119841,
  "items": [
   {
    "id": "mala11759",
@@ -14204,6 +14204,25 @@
    "src": {
     "n": "Wikipedia",
     "u": "https://en.wikipedia.org/wiki/Wildwood_(film)"
+   }
+  },
+  {
+   "id": "mye4zcdi46s5",
+   "cat": "shows",
+   "title": "Horror Collector",
+   "by": "",
+   "year": "2026",
+   "format": "",
+   "status": "done",
+   "rating": "",
+   "date": "2027-01-02",
+   "tags": "",
+   "cover": "images/mye4zp0j1u5e0w.jpg",
+   "body": [],
+   "genre": "Anime, Horror, Mystery",
+   "src": {
+    "n": "TVmaze",
+    "u": "https://www.tvmaze.com/shows/91392/horror-collector"
    }
   }
  ],
